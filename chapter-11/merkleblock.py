@@ -183,29 +183,35 @@ class MerkleBlock:
 
     @classmethod
     def parse(cls, s):
-        '''Takes a byte stream and parses a merkle block. Returns a Merkle Block object'''
-        # version - 4 bytes, Little-Endian integer
-        # prev_block - 32 bytes, Little-Endian (use [::-1])
-        # merkle_root - 32 bytes, Little-Endian (use [::-1])
-        # timestamp - 4 bytes, Little-Endian integer
-        # bits - 4 bytes
-        # nonce - 4 bytes
-        # total transactions in block - 4 bytes, Little-Endian integer
-        # number of transaction hashes - varint
-        # each transaction is 32 bytes, Little-Endian
-        # length of flags field - varint
-        # read the flags field
-        # initialize class
-        raise NotImplementedError
+        '''Takes a byte stream and returns a MerkleBlock object'''
+        version = little_endian_to_int(s.read(4))
+        prev_block = s.read(32)[::-1]
+        merkle_root = s.read(32)[::-1]
+        timestamp = little_endian_to_int(s.read(4))
+        bits = s.read(4)
+        nonce = s.read(4)
+        total = little_endian_to_int(s.read(4))
+        
+        # Read the list of transaction hashes
+        num_hashes = read_varint(s)
+        hashes = []
+        for _ in range(num_hashes):
+            hashes.append(s.read(32)[::-1])
+            
+        # Read the flags field bytes
+        flags_length = read_varint(s)
+        flags = s.read(flags_length)
+        
+        return cls(version, prev_block, merkle_root, timestamp, bits, nonce, total, hashes, flags)
+
 
     def is_valid(self):
-        '''Verifies whether the merkle tree information validates to the merkle root'''
-        # convert the flags field to a bit field
-        # reverse self.hashes for the merkle root calculation
-        # initialize the merkle tree
-        # populate the tree with flag bits and hashes
-        # check if the computed root reversed is the same as the merkle root
-        raise NotImplementedError
+        flag_bits = bytes_to_bit_field(self.flags)
+        hashes = [h[::-1] for h in self.hashes]
+        merkle_tree = MerkleTree(self.total)
+        merkle_tree.populate_tree(flag_bits, hashes)
+        return merkle_tree.root()[::-1] == self.merkle_root
+
 
 
 class MerkleBlockTest(TestCase):

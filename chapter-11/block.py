@@ -114,12 +114,17 @@ class Block:
 
     def validate_merkle_root(self):
         '''Gets the merkle root of the tx_hashes and checks that it's
-        the same as the merkle root of this block.
-        '''
-        # reverse each item in self.tx_hashes
-        # compute the Merkle Root and reverse
-        # return whether self.merkle_root is the same
-        raise NotImplementedError
+        the same as the merkle root of this block. '''
+        # Reverse each transaction hash in self.tx_hashes for byte-order compliance
+        hashes = [h[::-1] for h in self.tx_hashes]
+        
+        # Calculate the merkle root using your previously built helper function
+        # and reverse the resulting root back to compare with the block header
+        calculated_root = merkle_root(hashes)[::-1]
+        
+        # Return True if it matches the block's header merkle root, False otherwise
+        return calculated_root == self.merkle_root
+
 
 
 class BlockTest(TestCase):
