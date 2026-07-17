@@ -70,19 +70,12 @@ class NetworkEnvelope:
         return cls(command, payload, testnet=testnet)
 
     def serialize(self):
-        '''Returns the byte serialization of the entire network message'''
-        # add the network magic
-        result = self.magic
-        # command 12 bytes
-        # fill with 0's
-        result += self.command + b'\x00' * (12 - len(self.command))
-        # payload length 4 bytes, little endian
-        result += int_to_little_endian(len(self.payload), 4)
-        # checksum 4 bytes, first four of hash256 of payload
-        result += hash256(self.payload)[:4]
-        # payload
-        result += self.payload
+        result = encode_varint(len(self.data))
+        for data_type, data_hash in self.data:
+            result += int_to_little_endian(data_type, 4)
+            result += data_hash[::-1]
         return result
+
 
     def stream(self):
         '''Returns a stream for parsing the payload'''
@@ -312,11 +305,12 @@ class GetDataMessage:
     # end::source1[]
 
     def serialize(self):
-        # start with the number of items as a varint
-        # loop through each tuple (data_type, identifier) in self.data
-            # data type is 4 bytes Little-Endian
-            # identifier needs to be in Little-Endian
-        raise NotImplementedError
+        result = encode_varint(len(self.data))
+        for data_type, data_hash in self.data:
+            result += int_to_little_endian(data_type, 4)
+            result += data_hash[::-1]
+        return result
+
 
 
 class GetDataMessageTest(TestCase):
